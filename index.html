@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Laboratório - Eletricidade</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+
+        /* ================= ESTRUTURA GLOBAL ================= */
+        :root {
+            --primary-color: #10b981; 
+            --primary-hover: #059669;
+            --bg-color: #f0fdf4; 
+            --surface-color: #ffffff;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --danger-color: #ef4444;
+            --success-color: #10b981;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ================= ÁREA CENTRAL (CARD CORPORATIVO) ================= */
+        .container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            max-width: 1000px;
+            width: 100%;
+        }
+
+        .card {
+            background: var(--surface-color);
+            border-radius: 12px;
+            padding: 48px;
+            width: 100%;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.02);
+            border: 1px solid rgba(16, 185, 129, 0.1);
+            animation: fadeIn 0.4s ease-in-out;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .card::-webkit-scrollbar { width: 6px; }
+        .card::-webkit-scrollbar-track { background: transparent; }
+        .card::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { font-weight: 600; font-size: 1.7rem; margin-bottom: 8px; color: var(--text-main); }
+        h2 { font-weight: 400; font-size: 1.1rem; margin-top: 0; margin-bottom: 30px; color: var(--text-muted); }
+        .desc { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 16px; }
+
+        /* ================= BOTÕES E INPUTS ================= */
+        button, input, select {
+            width: 100%;
+            padding: 14px 16px;
+            margin: 8px 0;
+            font-size: 0.95rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            outline: none;
+            transition: all 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+
+        input, select { background: #f9fafb; color: var(--text-main); }
+
+        input:focus, select:focus {
+            background: var(--surface-color);
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.15);
+        }
+
+        .input-destaque {
+            border: 2px solid var(--primary-color);
+            background: #f0fdf4;
+            font-weight: 500;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+        }
+
+        button:hover { background-color: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2); }
+        button:active { transform: translateY(0); }
+
+        .btn-voltar, .btn-secundario { background-color: transparent; color: var(--text-main); border: 1px solid var(--border-color); box-shadow: none; }
+        .btn-voltar:hover, .btn-secundario:hover { background-color: #f3f4f6; box-shadow: none; }
+
+        .btn-perigo { background-color: var(--danger-color); color: white; }
+        .btn-perigo:hover { background-color: #dc2626; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2); }
+
+        .tela { display: none; }
+        .ativa { display: block; animation: fadeIn 0.3s ease-in-out; }
+
+        /* ================= GRID DE ESCOLHAS ================= */
+        .grid-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .module-card {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .module-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(16, 185, 129, 0.15);
+            border-color: var(--primary-color);
+        }
+
+        .module-img { 
+            height: 120px; 
+            background-color: #ffffff; 
+            background-repeat: no-repeat;
+            background-position: center; 
+            border-bottom: 1px solid var(--border-color); 
+        }
+        
+        .module-title { padding: 16px 10px; font-weight: 600; font-size: 0.95rem; color: var(--text-main); }
+        .botoes-rodape { display: flex; gap: 12px; margin-top: 20px; }
+
+        /* ================= GRUPOS E REGISTROS ================= */
+        .grupo, .registro {
+            background: #f9fafb;
+            padding: 20px;
+            margin: 16px 0;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            text-align: left;
+        }
+
+        .registro strong { color: var(--text-main); font-weight: 600; }
+        .status-ok { color: var(--success-color); font-weight: 600; }
+        .status-erro { color: var(--danger-color); font-weight: 600; }
+        
+        .info-box {
+            background-color: #e0f2fe;
+            color: #0369a1;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            border: 1px solid #bae6fd;
+        }
+        .info-box strong { color: #075985; }
+
+        hr { border: 0; border-top: 1px solid var(--border-color); margin: 30px 0; }
+        .divisor-escuro { border-top: 1px dashed var(--border-color); margin: 16px 0; }
+        .flex-row { display: flex; gap: 10px; margin-top: 8px; align-items: center; }
+
+        /* ================= ESTILOS ESPECÍFICOS: ANÁLISE NODAL ================= */
+        .node-section {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            background-color: #ffffff;
+        }
+        .node-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-top: 0;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+        .branch-row {
+            margin-bottom: 15px;
+            background: #f9fafb;
+            padding: 15px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 5px;
+        }
+        .branch-config {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .branch-config select, .branch-config input { margin: 0; padding: 10px; }
+
+        /* ================= RESISTOR DINÂMICO ================= */
+        .resistor-dinamico {
+            position: relative;
+            width: 320px;
+            height: 70px;
+            margin: 40px auto;
+            background: #e1c699;
+            border-radius: 8px;
+            border: 1px solid #c8a873;
+        }
+        .resistor-dinamico::before, .resistor-dinamico::after { content: ""; position: absolute; width: 80px; height: 8px; background: #9ca3af; top: 31px; }
+        .resistor-dinamico::before { left: -80px; } 
+        .resistor-dinamico::after { right: -80px; }
+        .faixa-dinamica { position: absolute; width: 14px; height: 100%; }
+        #c_f1 { left: 50px; } #c_f2 { left: 90px; } #c_f3 { left: 130px; } #c_f4 { left: 180px; } #c_f5 { left: 250px; }
+
+        @media(max-width: 768px) {
+            .container { padding: 10px; width: 100%; }
+            .card { padding: 24px; max-height: 100vh; border-radius: 8px; }
+            .botoes-rodape { flex-direction: column; }
+            .grid-cards { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <div id="inicio" class="tela ativa">
+            <h1>Instituto Federal</h1>
+            <h2>Laboratório de Eletricidade</h2>
+            <div style="max-width: 400px; margin: 0 auto;">
+                <button onclick="mostrarTela('loginProfessor')">Portal do Professor</button>
+                <button class="btn-secundario" onclick="mostrarTela('loginGrupo')">Acesso de Alunos</button>
+            </div>
+        </div>
+
+        <div id="loginProfessor" class="tela">
+            <div style="max-width: 400px; margin: 0 auto;">
+                <h1>Acesso Institucional</h1>
+                <p class="desc">Insira a credencial do professor para visualizar as métricas em tempo real.</p>
+                <input type="password" id="senhaProfessor" placeholder="Senha de acesso">
+                <button onclick="entrarProfessor()">Autenticar</button>
+                <button onclick="mostrarTela('inicio')" class="btn-voltar">Voltar</button>
+            </div>
+        </div>
+
+        <div id="menuProfessor" class="tela">
+            <h1>Painel de Controle</h1>
+            <p class="desc">Selecione o módulo para visualizar as medições recebidas pela nuvem.</p>
+            <div class="grid-cards">
+                <div class="module-card" onclick="mostrarRegistros('Série')"><div class="module-img" style="background-image: url('https://eletroagora.com.br/wp-content/uploads/2024/01/circuito-eletrico-eletroagora.png'); background-size: cover;"></div><div class="module-title">Resistores em Série</div></div>
+                <div class="module-card" onclick="mostrarRegistros('Paralelo')"><div class="module-img" style="background-image: url('https://portalcaleidoscopio.com.br/wp-content/uploads/circuitos-eletricos-o-mundo-a-ser-explorado.jpg'); background-size: cover;"></div><div class="module-title">Resistores em Paralelo</div></div>
+                <div class="module-card" onclick="mostrarRegistros('Misto')"><div class="module-img" style="background-image: url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRiBGIqEHagYmqKzW2VDAsYaRZlaTRHgILFKA&s'); background-size: cover;"></div><div class="module-title">Circuito Misto</div></div>
+                <div class="module-card" onclick="mostrarRegistros('Divisor de Tensão')"><div class="module-img" style="background-image: url('https://static.todamateria.com.br/upload/ci/rc/circuito-eletrico-og.jpg?class=ogImageWide'); background-size: cover;"></div><div class="module-title">Divisor de Tensão</div></div>
+                <div class="module-card" onclick="mostrarRegistros('Divisor de Corrente')"><div class="module-img" style="background-image: url('https://images.prismic.io/voitto-blog/e1591e7a-ac0a-45b5-aec8-18eec1bbef4d_Veja+Como+o+Arduino+Oferece+In%C3%BAmeras+Possibilidades+para+a+Fabrica%C3%A7%C3%A3o+de+Prot%C3%B3tipos.webp'); background-size: cover;"></div><div class="module-title">Divisor de Corrente</div></div>
+                <div class="module-card" onclick="mostrarRegistros('Análise Nodal')"><div class="module-img" style="background-image: url('https://www.casadoeletricistars.com.br/fotos/1/287/Blog%20-%20Casa%20do%20Eletricista%20(56)(1).png'); background-size: cover;"></div><div class="module-title">Análise Nodal</div></div>
+                <div class="module-card" onclick="mostrarRegistros('Cores')"><div class="module-img" style="background-image: url('https://www.te.com/content/dam/te-com/images/industrial/global/story-hero-rendition/power-resistors-wirewound-1024x400.jpeg/jcr:content/renditions/hero-story.jpg'); background-size: cover;"></div><div class="module-title">Código de Cores</div></div>
+            </div>
+            <hr>
+            <button onclick="mostrarTela('inicio')" class="btn-voltar" style="max-width: 300px; margin: 0 auto; display: block;">Encerrar Sessão</button>
+        </div>
+
+        <div id="listaProfessor" class="tela">
+            <h1 id="tituloListaProfessor">Registros do Laboratório</h1>
+            <div id="listaRegistros"></div>
+            <button onclick="mostrarTela('menuProfessor')" class="btn-voltar" style="max-width: 300px; margin: 20px auto 0; display: block;">Retornar ao Painel</button>
+        </div>
+
+        <div id="loginGrupo" class="tela">
+            <div style="max-width: 400px; margin: 0 auto;">
+                <h1>Acesso do Grupo</h1>
+                <p class="desc">Identifique seu grupo de bancada para iniciar a atividade.</p>
+                <input type="text" id="nomeGrupo" placeholder="Identificação (ex: Grupo A)">
+                <input type="password" id="senhaGrupo" placeholder="Senha do Grupo">
+                <button onclick="entrarGrupo()">Acessar Bancada</button>
+                <button onclick="mostrarTela('inicio')" class="btn-voltar">Voltar</button>
+            </div>
+        </div>
+
+        <div id="escolhaGrupo" class="tela">
+            <h1>Módulos de Atividade</h1>
+            <p class="desc">Selecione a prática laboratorial a ser reportada na nuvem.</p>
+            <div class="grid-cards">
+                <div class="module-card" onclick="abrirAtividade('serie')"><div class="module-img" style="background-image: url('https://eletroagora.com.br/wp-content/uploads/2024/01/circuito-eletrico-eletroagora.png'); background-size: cover;"></div><div class="module-title">Resistores em Série</div></div>
+                <div class="module-card" onclick="abrirAtividade('paralelo')"><div class="module-img" style="background-image: url('https://portalcaleidoscopio.com.br/wp-content/uploads/circuitos-eletricos-o-mundo-a-ser-explorado.jpg'); background-size: cover;"></div><div class="module-title">Resistores em Paralelo</div></div>
+                <div class="module-card" onclick="abrirAtividade('misto')"><div class="module-img" style="background-image: url('https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRiBGIqEHagYmqKzW2VDAsYaRZlaTRHgILFKA&s'); background-size: cover;"></div><div class="module-title">Circuito Misto</div></div>
+                <div class="module-card" onclick="abrirAtividade('divisorTensao')"><div class="module-img" style="background-image: url('https://static.todamateria.com.br/upload/ci/rc/circuito-eletrico-og.jpg?class=ogImageWide'); background-size: cover;"></div><div class="module-title">Divisor de Tensão</div></div>
+                <div class="module-card" onclick="abrirAtividade('divisorCorrente')"><div class="module-img" style="background-image: url('https://images.prismic.io/voitto-blog/e1591e7a-ac0a-45b5-aec8-18eec1bbef4d_Veja+Como+o+Arduino+Oferece+In%C3%BAmeras+Possibilidades+para+a+Fabrica%C3%A7%C3%A3o+de+Prot%C3%B3tipos.webp'); background-size: cover;"></div><div class="module-title">Divisor de Corrente</div></div>
+                <div class="module-card" onclick="abrirAtividade('analiseNodal')"><div class="module-img" style="background-image: url('https://www.casadoeletricistars.com.br/fotos/1/287/Blog%20-%20Casa%20do%20Eletricista%20(56)(1).png'); background-size: cover;"></div><div class="module-title">Análise Nodal</div></div>
+                <div class="module-card" onclick="abrirAtividade('cores')"><div class="module-img" style="background-image: url('https://www.te.com/content/dam/te-com/images/industrial/global/story-hero-rendition/power-resistors-wirewound-1024x400.jpeg/jcr:content/renditions/hero-story.jpg'); background-size: cover;"></div><div class="module-title">Código de Cores</div></div>
+            </div>
+            <hr>
+            <div class="botoes-rodape">
+                <button onclick="mostrarResultadosGrupo()" class="btn-secundario">Consultar Avaliações</button>
+                <button onclick="mostrarTela('loginGrupo')" class="btn-voltar">Sair da Sessão</button>
+            </div>
+        </div>
+
+        <div id="serie" class="tela">
+            <h1>Associação em Série</h1>
+            <input type="text" id="infoSerie" class="input-destaque" placeholder="Nº da Lista / Questão (Ex: Lista 1 - Questão 2)">
+            
+            <div class="info-box">
+                <strong>💡 Dica de Preenchimento:</strong><br>
+                • Separe múltiplos valores com <strong>ESPAÇO</strong> (Ex: <code>10 20 30</code>).<br>
+                • Você pode usar sufixos de engenharia: <strong>k</strong> (kilo), <strong>M</strong> (Mega), <strong>m</strong> (mili) e <strong>micro</strong>.<br>
+                <em>Exemplo válido: <code>10k 500m 2micro</code></em>
+            </div>
+
+            <input type="text" id="serieValores" placeholder="Valores separados por espaço. Ex: 10k 20 30">
+            <hr><p class="desc" style="font-weight:500;">Dados do Multímetro:</p>
+            <input type="text" id="nomSerie" placeholder="1. Resistência Nominal (Ω) - Ex: 10k">
+            <input type="text" id="medSerie" placeholder="2. Resistência Medida (Ω) - Ex: 9.8k">
+            <input type="text" id="deltaSerie" placeholder="3. Erro Relativo - ΔR (%)">
+            <div class="botoes-rodape"><button onclick="enviarExercicio('Série')" id="btnSerie">Submeter à Nuvem</button><button onclick="mostrarTela('escolhaGrupo')" class="btn-voltar">Cancelar</button></div>
+        </div>
+
+        <div id="paralelo" class="tela">
+            <h1>Associação em Paralelo</h1>
+            <input type="text" id="infoParalelo" class="input-destaque" placeholder="Nº da Lista / Questão (Ex: Lista 1 - Questão 2)">
+            
+            <div class="info-box">
+                <strong>💡 Dica de Preenchimento:</strong><br>
+                • Separe múltiplos valores com <strong>ESPAÇO</strong> (Ex: <code>10 20 30</code>).<br>
+                • Você pode usar sufixos de engenharia: <strong>k</strong> (kilo), <strong>M</strong> (Mega), <strong>m</strong> (mili) e <strong>micro</strong>.<br>
+                <em>Exemplo válido: <code>10k 500m 2micro</code></em>
+            </div>
+
+            <input type="text" id="paraleloValores" placeholder="Valores separados por espaço. Ex: 10k 20 30">
+            <hr><p class="desc" style="font-weight:500;">Dados do Multímetro:</p>
+            <input type="text" id="nomParalelo" placeholder="1. Resistência Nominal (Ω) - Ex: 10k">
+            <input type="text" id="medParalelo" placeholder="2. Resistência Medida (Ω) - Ex: 9.8k">
+            <input type="text" id="deltaParalelo" placeholder="3. Erro Relativo - ΔR (%)">
+            <div class="botoes-rodape"><button onclick="enviarExercicio('Paralelo')" id="btnParalelo">Submeter à Nuvem</button><button onclick="mostrarTela('escolhaGrupo')" class="btn-voltar">Cancelar</button></div>
+        </div>
+
+        <div id="misto" class="tela">
+            <h1>Circuito Misto</h1>
+            <input type="text" id="infoMisto" class="input-destaque" placeholder="Nº da Lista / Questão (Ex: Lista 1 - Questão 2)">
+            
+            <div class="info-box">
+                <strong>💡 Dica de Preenchimento:</strong><br>
+                • Separe múltiplos valores com <strong>ESPAÇO</strong> (Ex: <code>10 20 30</code>).<br>
+                • Você pode usar sufixos de engenharia: <strong>k</strong> (kilo), <strong>M</strong> (Mega), <strong>m</strong> (mili) e <strong>micro</strong>.<br>
+                <em>Exemplo válido: <code>10k 500m 2micro</code></em>
+            </div>
+
+            <div id="grupos"></div><button onclick="adicionarGrupo()" class="btn-secundario" style="border-style: dashed;">+ Adicionar Bloco</button>
+            <hr><p class="desc" style="font-weight:500;">Dados Totais:</p>
+            <input type="text" id="nomMisto" placeholder="1. Resistência Nominal Total (Ω)">
+            <input type="text" id="medMisto" placeholder="2. Resistência Medida Total (Ω)">
+            <input type="text" id="deltaMisto" placeholder="3. Erro Relativo Total - ΔR (%)">
+            <div class="botoes-rodape"><button onclick="enviarExercicio('Misto')" id="btnMisto">Submeter à Nuvem</button><button onclick="mostrarTela('escolhaGrupo')" class="btn-voltar">Cancelar</button></div>
+        </div>
+
+        <div id="divisorTensao" class="tela">
+            <h1>Divisor de Tensão</h1>
+            <input type="text" id="infoDivisorTensao" class="input-destaque" placeholder="Nº da Lista / Questão (Ex: Lista 1 - Questão 2)">
+            
+            <div class="info-box">
+                <strong>💡 Dica:</strong> Você pode usar sufixos de engenharia nos valores: <strong>k</strong> (kilo), <strong>M</strong> (Mega), <strong>m</strong> (mili) e <strong>micro</strong> (Ex: <code>10k</code>, <code>500m</code>).
+            </div>
+
+            <input type="text" id="dtVin" placeholder="Tensão da Fonte - Vin (V)">
+            <input type="text" id="dtRloc" placeholder="Resistência Localizada - Rloc (Ω)">
+            <input type="text" id="dtReq" placeholder="Resistência Equivalente - Req (Ω)">
+            <hr><p class="desc" style="font-weight:500;">Dados do Multímetro (Tensão no Resistor Localizado):</p>
+            <input type="text" id="nomDivisorTensao" placeholder="1. Tensão Nominal Calculada - Vloc (V)">
+            <input type="text" id="medDivisorTensao" placeholder="2. Tensão Medida - Vloc (V)">
+            <input type="text" id="deltaDivisorTensao" placeholder="3. Erro Relativo - ΔV (%)">
+            <div class="botoes-rodape"><button onclick="enviarExercicio('Divisor de Tensão')" id="btnDivisorTensao">Submeter à Nuvem</button><button onclick="mostrarTela('escolhaGrupo')" class="btn-voltar">Cancelar</button></div>
+        </div>
+
+        <div id="divisorCorrente" class="tela">
+            <h1>Divisor de Corrente</h1>
+            <input type="text" id="infoDivisorCorrente" class="input-destaque" placeholder="Nº da Lista / Questão (Ex: Lista 1 - Questão 2)">
+            
+            <div class="info-box">
+                <strong>💡 Dica:</strong> Insira a corrente em Amperes usando sufixos! Ex: para 10 miliamperes, digite <strong>10m</strong>.
+            </div>
+
+            <input type="text" id="dcIin" placeholder="Corrente Total da Fonte - Iin (A) - Ex: 10m">
+            <input type="text" id="dcRloc" placeholder="Resistência Localizada - Rloc (Ω)">
+            <input type="text" id="dcReq" placeholder="Resistência Equivalente - Req (Ω)">
+            <hr><p class="desc" style="font-weight:500;">Dados do Multímetro (Corrente no Resistor Localizado):</p>
+            <input type="text" id="nomDivisorCorrente" placeholder="1. Corrente Nominal Calculada - Iloc (A) - Ex: 5m">
+            <input type="text" id="medDivisorCorrente" placeholder="2. Corrente Medida - Iloc (A) - Ex: 4.8m">
+            <input type="text" id="deltaDivisorCorrente" placeholder="3. Erro Relativo - ΔI (%)">
+            <div class="botoes-rodape"><button onclick="enviarExercicio('Divisor de Corrente')" id="btnDivisorCorrente">Submeter à Nuvem</button><button onclick="mostrarTela('escolhaGrupo')" class="btn-voltar">Cancelar</button></div>
+        </div>
+
+        <div id="cores" class="tela">
+            <h1>Código de Cores</h1>
+            <input type="text" id="infoCores" class="input-destaque" placeholder="Nº da Lista / Questão (Ex: Lista 1 - Questão 2)">
+            <div class="resistor-dinamico">
+                <div class="faixa-dinamica" id="c_f1"></div><div class="faixa-dinamica" id="c_f2"></div><div class="faixa-dinamica" id="c_f3"></div><div class="faixa-dinamica" id="c_f4"></div><div class="faixa-dinamica" id="c_f5"></div>
+            </div>
+            <select id="tipo"><option value="4">Padrão 4 Faixas</option><option value="5">Padrão 5 Faixas</option></select>
+            <div style="display:flex; gap:10px;"><select id="faixa1"></select><select id="faixa2"></select><select id="faixa3"></select></div>
+            <div style="display:flex; gap:10px;"><select id="multiplicador"></select><select id="tolerancia"></select></div>
+            <hr>
+            <div class="info-box">
+                <strong>💡 Dica:</strong> Você pode usar sufixos nos campos de medição (Ex: <code>10k</code>, <code>500m</code>).
+            </div>
+            <input type="text" id="nomCores" placeholder="1. Valor Nominal (Ω)">
+            <input type="text" id="medCores" placeholder="2. Valor Medido (Ω)">
+            <input type="text" id="deltaCores" placeholder="3. Erro Relativo - ΔR (%)">
+            <div class="botoes-rodape"><button onclick="enviarExercicio('Cores')" id="btnCores">Submeter à Nuvem</button><button onclick="mostrarTela('escolhaGrupo')" class="btn-voltar">Cancelar</button></div>
+        </div>
+
+        <div id="analiseNodal" class="tela">
+            <h1>Análise Nodal (Topologia Dinâmica)</h1>
+            <input type="text" id="infoAnaliseNodal" class="input-destaque" placeholder="Nº da Lista / Questão (Ex: Lista 1 - Questão 2)">
+            
+            <div class="info-box">
+                <strong>Instruções de Preenchimento:</strong><br><br>
+                1. Defina a quantidade de <strong>Nós Principais</strong> (desconsidere o terra).<br>
+                2. Para cada Nó, adicione um ramo para cada componente/fio interligado a ele.<br>
+                3. Preencha suas medições e utilize o botão "Calc. Δ" para calcular o Erro Relativo (Δ).<br>
+                4. Você pode usar sufixos de engenharia nos valores: <strong>k, M, m, micro</strong> (Ex: <code>10k</code>, <code>500m</code>).
+            </div>
+
+            <label style="font-weight:600; color:var(--text-main);">1. Quantidade de Nós Desconhecidos (V1, V2...):</label>
+            <select id="anQtdNosSelect" onchange="generateNodes()">
+                <option value="1">1 Nó Principal</option>
+                <option value="2" selected>2 Nós Principais</option>
+                <option value="3">3 Nós Principais</option>
+                <option value="4">4 Nós Principais</option>
+            </select>
+
+            <div id="circuitContainer" style="margin-top: 20px;"></div>
+
+            <div class="botoes-rodape">
+                <button onclick="enviarExercicio('Análise Nodal')" id="btnAnaliseNodal">Submeter à Nuvem</button>
+                <button onclick="mostrarTela('escolhaGrupo')" class="btn-voltar">Cancelar</button>
+            </div>
+        </div>
+
+        <div id="resultadoGrupo" class="tela">
+            <h1>Avaliações (Sincronizadas)</h1>
+            <p class="desc">Abaixo estão os relatórios corrigidos pelo docente.</p>
+            <div id="listaGrupo"></div>
+            <button onclick="mostrarTela('escolhaGrupo')" class="btn-voltar" style="max-width: 300px; margin: 20px auto 0; display:block;">Retornar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // =========================================================================
+    // CONFIGURAÇÃO DO FIREBASE (NUVEM)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyBd8vchRcXzpknvszJikiFhiJz8eIg5nnY",
+      authDomain: "laboratorioif.firebaseapp.com",
+      databaseURL: "https://laboratorioif-default-rtdb.firebaseio.com",
+      projectId: "laboratorioif",
+      storageBucket: "laboratorioif.firebasestorage.app",
+      messagingSenderId: "310170222047",
+      appId: "1:310170222047:web:51e0cbc2e68fbe1cb5986a",
+      measurementId: "G-L1WR4034CB"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    let grupoAtual = "";
+
+    // ================= UTILIDADES MATEMÁTICAS =================
+    // Função para converter os sufixos (k, M, m, micro) em valores matemáticos reais
+    function parseValue(str) {
+        if (str === undefined || str === null) return NaN;
+        if (typeof str === 'number') return str;
+        
+        str = str.toString().trim();
+        if (!str) return NaN;
+        
+        let mult = 1;
+        if (str.endsWith('micro')) { mult = 1e-6; str = str.slice(0, -5); }
+        else if (str.endsWith('m')) { mult = 1e-3; str = str.slice(0, -1); }
+        else if (str.endsWith('M')) { mult = 1e6; str = str.slice(0, -1); }
+        else if (str.endsWith('k') || str.endsWith('K')) { mult = 1e3; str = str.slice(0, -1); }
+        
+        // Troca vírgula por ponto para não quebrar a conversão matemática
+        let val = parseFloat(str.replace(',', '.'));
+        return val * mult;
+    }
+
+    // Transforma número em Texto Bonito para o Professor (Notação de Engenharia)
+    function formatEng(val, unit = '') {
+        if (val === 0) return '0 ' + unit;
+        if (isNaN(val) || val === null || val === undefined) return '-';
+        let absVal = Math.abs(val);
+        
+        if (absVal >= 1e6) return parseFloat((val / 1e6).toFixed(2)) + ' M' + unit;
+        if (absVal >= 1e3) return parseFloat((val / 1e3).toFixed(2)) + ' k' + unit;
+        if (absVal >= 1) return parseFloat(val.toFixed(2)) + ' ' + unit;
+        if (absVal >= 1e-3) return parseFloat((val * 1e3).toFixed(2)) + ' m' + unit;
+        if (absVal >= 1e-6) return parseFloat((val * 1e6).toFixed(2)) + ' micro' + unit;
+        return parseFloat(val.toFixed(4)) + ' ' + unit;
+    }
+
+    // Função para dividir os blocos múltiplos usando ESPAÇO
+    function extrairValores(inputString) { 
+        return inputString.split(/\s+/).map(parseValue).filter(v => !isNaN(v) && v > 0); 
+    }
+
+    // ================= NAVEGAÇÃO E AUTH =================
+    function mostrarTela(id) {
+        document.querySelectorAll(".tela").forEach(t => t.classList.remove("ativa"));
+        document.getElementById(id).classList.add("ativa");
+    }
+
+    function entrarProfessor() {
+        let inputSenha = document.getElementById("senhaProfessor");
+        if (inputSenha.value === "eletroif") { 
+            inputSenha.value = ""; 
+            mostrarTela("menuProfessor"); 
+        } else { 
+            alert("Credencial inválida."); 
+        }
+    }
+
+    function entrarGrupo() {
+        let nome = document.getElementById("nomeGrupo").value.trim();
+        let senha = document.getElementById("senhaGrupo").value;
+        if (!nome || !senha) return alert("Preencha as credenciais do grupo.");
+        
+        let btn = event.target;
+        let txtOriginal = btn.innerText;
+        btn.innerText = "Autenticando...";
+        btn.disabled = true;
+
+        db.ref('gruposIF/' + nome).once('value').then(snap => {
+            let savedSenha = snap.val();
+            if (!savedSenha) {
+                db.ref('gruposIF/' + nome).set(senha);
+                grupoAtual = nome;
+                mostrarTela("escolhaGrupo");
+            } else if (savedSenha === senha) {
+                grupoAtual = nome;
+                mostrarTela("escolhaGrupo");
+            } else {
+                alert("Senha incorreta registrada no servidor.");
+            }
+            btn.innerText = txtOriginal;
+            btn.disabled = false;
+        }).catch(err => {
+            alert("Erro de conexão com a nuvem.");
+            btn.innerText = txtOriginal;
+            btn.disabled = false;
+        });
+    }
+
+    function abrirAtividade(id) {
+        // Limpa todos os inputs quando abre a tela
+        document.querySelectorAll("input[type=text], input[type=number]").forEach(i => {
+            if (i.id !== "nomeGrupo" && i.id !== "senhaGrupo") i.value = "";
+        });
+        if (document.getElementById("grupos")) document.getElementById("grupos").innerHTML = ""; 
+        
+        if (id === 'analiseNodal') {
+            document.getElementById("anQtdNosSelect").value = "2";
+            generateNodes();
+        }
+        if (id === 'cores') atualizarResistor();
+        mostrarTela(id);
+    }
+
+    function calcDeltaInterno(nominal, medido) {
+        if (!nominal || nominal === 0) return 0; 
+        return (((medido - nominal) / nominal) * 100);
+    }
+
+    function calcularDeltaCampo(idNom, idMed, idDelta) {
+        let nom = parseValue(document.getElementById(idNom).value);
+        let med = parseValue(document.getElementById(idMed).value);
+        if(isNaN(nom) || isNaN(med)) return alert("Preencha os valores Nominal e Medido primeiro!");
+        let delta = calcDeltaInterno(nom, med);
+        document.getElementById(idDelta).value = delta.toFixed(2);
+    }
+
+    // ================= LÓGICA: ANÁLISE NODAL DINÂMICA =================
+    function solveGaussian(A, B) {
+        let n = B.length;
+        for (let i = 0; i < n; i++) {
+            let maxEl = Math.abs(A[i][i]); let maxRow = i;
+            for (let k = i + 1; k < n; k++) { if (Math.abs(A[k][i]) > maxEl) { maxEl = Math.abs(A[k][i]); maxRow = k; } }
+            for (let k = i; k < n; k++) { let tmp = A[maxRow][k]; A[maxRow][k] = A[i][k]; A[i][k] = tmp; }
+            let tmp = B[maxRow]; B[maxRow] = B[i]; B[i] = tmp;
+            if(Math.abs(A[i][i]) < 1e-10) return null; 
+            for (let k = i + 1; k < n; k++) {
+                let c = -A[k][i] / A[i][i];
+                for (let j = i; j < n; j++) { if (i === j) A[k][j] = 0; else A[k][j] += c * A[i][j]; }
+                B[k] += c * B[i];
+            }
+        }
+        let X = new Array(n).fill(0);
+        for (let i = n - 1; i >= 0; i--) {
+            X[i] = B[i] / A[i][i];
+            for (let k = i - 1; k >= 0; k--) { B[k] -= A[k][i] * X[i]; }
+        }
+        return X;
+    }
+
+    function generateNodes() {
+        let numNodesGlobal = parseInt(document.getElementById('anQtdNosSelect').value);
+        const container = document.getElementById('circuitContainer');
+        container.innerHTML = '';
+
+        for (let i = 0; i < numNodesGlobal; i++) {
+            let nodeDiv = document.createElement('div');
+            nodeDiv.className = 'node-section';
+            nodeDiv.id = `node_${i}`;
+            
+            nodeDiv.innerHTML = `
+                <p class="node-title">Configuração do Nó V${i + 1}</p>
+                <button class="btn-secundario" style="margin-bottom: 15px; border-style: dashed; padding: 10px;" onclick="addBranch(${i}, ${numNodesGlobal})">+ Adicionar Ramo interligado a V${i + 1}</button>
+                <div id="branches_node_${i}"></div>
+                
+                <div style="background: #f0fdf4; padding: 15px; border-radius: 6px; border: 1px solid #a7f3d0; margin-top: 20px;">
+                    <strong style="color:var(--primary-hover)">Sua Medição: Tensão no Nó V${i + 1} (Volts)</strong>
+                    <div class="flex-row">
+                        <input type="text" id="v${i}_nom" placeholder="V Nominal (Ex: 12)">
+                        <input type="text" id="v${i}_med" placeholder="V Medido (Ex: 11.9)">
+                        <input type="text" id="v${i}_delta" placeholder="ΔV (%)" style="width: 120px;">
+                        <button type="button" class="btn-secundario" style="width:auto; padding: 14px 18px;" onclick="calcularDeltaCampo('v${i}_nom', 'v${i}_med', 'v${i}_delta')">Calc. Δ</button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(nodeDiv);
+            addBranch(i, numNodesGlobal); 
+        }
+    }
+
+    function addBranch(nodeIndex, numNodesGlobal) {
+        const branchesContainer = document.getElementById(`branches_node_${nodeIndex}`);
+        const branchId = Date.now() + Math.random().toString().substr(2, 5);
+        
+        let branchDiv = document.createElement('div');
+        branchDiv.className = 'branch-row';
+        branchDiv.id = `branch_${branchId}`;
+
+        let otherNodesOptions = '';
+        for (let j = 0; j < numNodesGlobal; j++) {
+            if (j !== nodeIndex) {
+                otherNodesOptions += `<option value="${j}">Nó V${j + 1}</option>`;
+            }
+        }
+
+        branchDiv.innerHTML = `
+            <div class="branch-config">
+                <select class="branch-type" onchange="updateBranchInputs(this, '${branchId}', ${nodeIndex})" style="width: 100%;">
+                    <option value="" disabled selected>-- Selecione o que há neste ramo --</option>
+                    <option value="res_gnd">Resistor ligado ao Terra (0V)</option>
+                    <option value="res_node">Resistor ligado a OUTRO NÓ</option>
+                    <option value="res_volt">Resistor ligado a uma FONTE DE TENSÃO</option>
+                    <option value="curr_src">Apenas uma FONTE DE CORRENTE</option>
+                </select>
+            </div>
+            <div id="inputs_${branchId}"></div>
+            <button class="btn-perigo" style="padding: 8px; font-size: 0.85rem; margin-top: 10px;" onclick="removeBranch('${branchId}')">Remover Ramo</button>
+        `;
+
+        branchesContainer.appendChild(branchDiv);
+        branchDiv.dataset.otherNodes = otherNodesOptions;
+    }
+
+    function removeBranch(branchId) { document.getElementById(`branch_${branchId}`).remove(); }
+
+    function updateBranchInputs(selectElement, branchId, nodeIndex) {
+        const inputsContainer = document.getElementById(`inputs_${branchId}`);
+        const type = selectElement.value;
+        const otherNodesOptions = document.getElementById(`branch_${branchId}`).dataset.otherNodes;
+
+        let resInputs = '';
+        if (type === 'res_gnd') {
+            resInputs = `<div class="flex-row">Resistor (Ω): <input type="text" class="val-r" placeholder="Ex: 10k" required></div>`;
+        } else if (type === 'res_node') {
+            resInputs = `<div class="flex-row">Resistor (Ω): <input type="text" class="val-r" placeholder="Ex: 10k" required> | Destino: <select class="val-target" style="margin:0">${otherNodesOptions}</select></div>`;
+        } else if (type === 'res_volt') {
+            resInputs = `<div class="flex-row">Resistor (Ω): <input type="text" class="val-r" placeholder="Ex: 10k" required> | Fonte (V): <input type="text" class="val-v" placeholder="Ex: 12" required></div>`;
+        } else if (type === 'curr_src') {
+            inputsContainer.innerHTML = `
+                <div class="flex-row">
+                    Corrente (A): <input type="text" class="val-i" placeholder="Ex: 2m" required>
+                    | Direção: 
+                    <select class="val-dir" style="margin:0">
+                        <option value="in">Entrando no Nó V${nodeIndex + 1} (+)</option>
+                        <option value="out">Saindo do Nó V${nodeIndex + 1} (-)</option>
+                    </select>
+                </div>`;
+            return;
+        }
+
+        inputsContainer.innerHTML = `
+            ${resInputs}
+            <div style="background: #f8fafc; padding: 12px; border: 1px solid #e2e8f0; border-radius: 6px; margin-top: 10px;">
+                <span style="font-size: 0.85rem; font-weight: 600; color: #475569;">Medição de Corrente Neste Ramo (Amperes)</span>
+                <div class="flex-row" style="margin-top: 6px;">
+                    <input type="text" id="i_${branchId}_nom" placeholder="I Nominal">
+                    <input type="text" id="i_${branchId}_med" placeholder="I Medida">
+                    <input type="text" id="i_${branchId}_delta" placeholder="ΔI (%)" style="width: 120px;">
+                    <button type="button" class="btn-secundario" style="width:auto; padding: 14px 18px;" onclick="calcularDeltaCampo('i_${branchId}_nom', 'i_${branchId}_med', 'i_${branchId}_delta')">Calc. Δ</button>
+                </div>
+            </div>
+        `;
+    }
+
+    // ================= LÓGICAS PADRÃO =================
+    function adicionarGrupo() {
+        let div = document.createElement("div"); 
+        div.className = "grupo";
+        div.innerHTML = `
+            <select class="tipoGrupo" style="margin-bottom:8px;">
+                <option value="serie">Série</option>
+                <option value="paralelo">Paralelo</option>
+            </select>
+            <input type="text" class="valoresGrupo" placeholder="Valores separados por espaço. Ex: 10k 20 30" style="margin-bottom:8px;">
+            <button onclick="this.parentElement.remove()" class="btn-perigo">Remover</button>
+        `;
+        document.getElementById("grupos").appendChild(div);
+    }
+
+    const dicCores = { "Preto": "black", "Marrom": "#8B4513", "Vermelho": "red", "Laranja": "orange", "Amarelo": "#eab308", "Verde": "#16a34a", "Azul": "#2563eb", "Violeta": "#8b5cf6", "Cinza": "gray", "Branco": "white", "Dourado": "#ca8a04", "Prateado": "silver" };
+    const digitos = { "Preto": 0, "Marrom": 1, "Vermelho": 2, "Laranja": 3, "Amarelo": 4, "Verde": 5, "Azul": 6, "Violeta": 7, "Cinza": 8, "Branco": 9 };
+    const mults = { "Preto": 1, "Marrom": 10, "Vermelho": 100, "Laranja": 1000, "Amarelo": 10000, "Verde": 100000, "Azul": 1000000, "Violeta": 10000000, "Cinza": 100000000, "Branco": 1000000000, "Dourado": 0.1, "Prateado": 0.01 };
+    
+    function preencherSelect(id, obj) { 
+        const s = document.getElementById(id); s.innerHTML = ''; 
+        for (let cor in obj) { let opt = document.createElement("option"); opt.value = cor; opt.text = cor; s.appendChild(opt); } 
+    }
+    
+    preencherSelect("faixa1", digitos); 
+    preencherSelect("faixa2", digitos); 
+    preencherSelect("faixa3", digitos); 
+    preencherSelect("multiplicador", mults); 
+    preencherSelect("tolerancia", { 
+        "Marrom": "±1%", 
+        "Vermelho": "±2%", 
+        "Verde": "±0.5%", 
+        "Azul": "±0.25%", 
+        "Violeta": "±0.1%", 
+        "Cinza": "±0.05%", 
+        "Dourado": "±5%", 
+        "Prateado": "±10%" 
+    });
+
+    function atualizarResistor() {
+        const t = document.getElementById("tipo").value;
+        document.getElementById("c_f1").style.background = dicCores[document.getElementById("faixa1").value];
+        document.getElementById("c_f2").style.background = dicCores[document.getElementById("faixa2").value];
+        if (t === "5") { document.getElementById("c_f3").style.display = "block"; document.getElementById("faixa3").style.display = "block"; document.getElementById("c_f3").style.background = dicCores[document.getElementById("faixa3").value]; } else { document.getElementById("c_f3").style.display = "none"; document.getElementById("faixa3").style.display = "none"; }
+        document.getElementById("c_f4").style.background = dicCores[document.getElementById("multiplicador").value];
+        document.getElementById("c_f5").style.background = dicCores[document.getElementById("tolerancia").value];
+    }
+    document.querySelectorAll("#cores select").forEach(s => s.addEventListener("change", atualizarResistor));
+
+
+    // ================= ENVIO PARA A NUVEM (FIREBASE) =================
+    function enviarExercicio(tipoEx) {
+        let idSufix = tipoEx === 'Série' ? 'Serie' : tipoEx === 'Paralelo' ? 'Paralelo' : tipoEx === 'Misto' ? 'Misto' : tipoEx === 'Divisor de Tensão' ? 'DivisorTensao' : tipoEx === 'Divisor de Corrente' ? 'DivisorCorrente' : tipoEx === 'Análise Nodal' ? 'AnaliseNodal' : 'Cores';
+        
+        let infoAtividade = document.getElementById("info" + idSufix).value.trim();
+        if (!infoAtividade) return alert("Por favor, preencha o número da Lista e Questão.");
+
+        let objetoSubmissao = {
+            grupo: grupoAtual,
+            tipo: tipoEx,
+            infoAtividade: infoAtividade,
+            divulgado: false,
+            timestamp: firebase.database.ServerValue.TIMESTAMP
+        };
+
+        if (tipoEx === 'Análise Nodal') {
+            let numNodes = parseInt(document.getElementById("anQtdNosSelect").value);
+            let G = Array(numNodes).fill(0).map(() => Array(numNodes).fill(0));
+            let I_vec = Array(numNodes).fill(0);
+            let nodesData = [];
+            let branchesData = [];
+
+            for (let i = 0; i < numNodes; i++) {
+                let branches = document.querySelectorAll(`#branches_node_${i} .branch-row`);
+                for(let branch of branches) {
+                    let typeSelect = branch.querySelector('.branch-type');
+                    if(!typeSelect || !typeSelect.value) return alert(`Selecione o tipo de todos os ramos no Nó V${i+1}`);
+                    let type = typeSelect.value;
+                    let branchId = branch.id.replace('branch_', '');
+
+                    if (type.startsWith('res')) {
+                        let R = parseValue(branch.querySelector('.val-r').value);
+                        if (isNaN(R) || R === 0) return alert(`Valor de resistor inválido no Nó V${i+1}`);
+                        
+                        let target = -1; let Vsrc = 0;
+                        if (type === 'res_gnd') { G[i][i] += 1 / R; } 
+                        else if (type === 'res_node') {
+                            target = parseInt(branch.querySelector('.val-target').value);
+                            G[i][i] += 1 / R; G[i][target] -= 1 / R;
+                        } else if (type === 'res_volt') {
+                            Vsrc = parseValue(branch.querySelector('.val-v').value);
+                            if(isNaN(Vsrc)) return alert(`Tensão inválida na fonte do Nó V${i+1}`);
+                            G[i][i] += 1 / R; I_vec[i] += Vsrc / R; 
+                        }
+
+                        let nom = parseValue(document.getElementById(`i_${branchId}_nom`).value);
+                        let med = parseValue(document.getElementById(`i_${branchId}_med`).value);
+                        let delta = parseValue(document.getElementById(`i_${branchId}_delta`).value);
+
+                        if(isNaN(nom) || isNaN(med)) return alert(`Preencha as medições de corrente no Nó V${i+1}`);
+
+                        branchesData.push({
+                            nodeIndex: i, type: type, R: R, target: target, Vsrc: Vsrc,
+                            nom: nom, med: med, deltaAluno: delta, gabaritoDelta: calcDeltaInterno(nom, med)
+                        });
+                    } else if (type === 'curr_src') {
+                        let I = parseValue(branch.querySelector('.val-i').value);
+                        let dir = branch.querySelector('.val-dir').value;
+                        if (isNaN(I)) return alert(`Corrente inválida no Nó V${i+1}`);
+                        if (dir === 'in') I_vec[i] += I; else I_vec[i] -= I;
+                    }
+                }
+
+                let v_nom = parseValue(document.getElementById(`v${i}_nom`).value);
+                let v_med = parseValue(document.getElementById(`v${i}_med`).value);
+                let v_delta = parseValue(document.getElementById(`v${i}_delta`).value);
+                if(isNaN(v_nom) || isNaN(v_med)) return alert(`Preencha as medições de tensão do Nó V${i+1}`);
+
+                nodesData.push({ nom: v_nom, med: v_med, deltaAluno: v_delta, gabaritoDelta: calcDeltaInterno(v_nom, v_med) });
+            }
+
+            let realAnsV = solveGaussian(G, I_vec);
+            if (!realAnsV) return alert("Erro Matemático: O circuito gerado é insolúvel (ex: nós flutuantes sem ligação ao terra).");
+
+            branchesData.forEach(b => {
+                let realI = 0; let desc = "";
+                if (b.type === 'res_gnd') {
+                    realI = Math.abs(realAnsV[b.nodeIndex] / b.R);
+                    desc = `Ramo ${formatEng(b.R, 'Ω')} (V${b.nodeIndex+1} para Terra)`;
+                } else if (b.type === 'res_node') {
+                    realI = Math.abs((realAnsV[b.nodeIndex] - realAnsV[b.target]) / b.R);
+                    desc = `Ramo ${formatEng(b.R, 'Ω')} (V${b.nodeIndex+1} interligado a V${b.target+1})`;
+                } else if (b.type === 'res_volt') {
+                    realI = Math.abs((realAnsV[b.nodeIndex] - b.Vsrc) / b.R);
+                    desc = `Ramo ${formatEng(b.R, 'Ω')} (V${b.nodeIndex+1} com Fonte de ${formatEng(b.Vsrc, 'V')})`;
+                }
+                b.teorico = realI; b.desc = desc;
+            });
+
+            nodesData.forEach((nd, idx) => { nd.teorico = realAnsV[idx]; });
+
+            objetoSubmissao.dados = `Topologia Dinâmica (${numNodes} Nós)`;
+            objetoSubmissao.nodalInfo = { numNodes: numNodes, nodes: nodesData, branches: branchesData };
+
+        } else {
+            let gabaritoNominal = 0; let descDados = "";
+            if (tipoEx === 'Série') { 
+                let vals = extrairValores(document.getElementById("serieValores").value); if(vals.length===0) return alert("Insira os valores base."); gabaritoNominal = vals.reduce((a, b) => a + b, 0); descDados = `Base: ${vals.map(v => formatEng(v, 'Ω')).join(' + ')}`; 
+            } else if (tipoEx === 'Paralelo') { 
+                let vals = extrairValores(document.getElementById("paraleloValores").value); if(vals.length===0) return alert("Insira os valores base."); gabaritoNominal = 1 / vals.reduce((a, b) => a + (1/b), 0); descDados = `Base: ${vals.map(v => formatEng(v, 'Ω')).join(' // ')}`; 
+            } else if (tipoEx === 'Misto') { 
+                let grupos = document.querySelectorAll(".grupo"); if(grupos.length===0) return alert("Adicione os blocos."); grupos.forEach((g, idx) => { let t = g.querySelector(".tipoGrupo").value; let v = extrairValores(g.querySelector(".valoresGrupo").value); if(v.length > 0) { let req = t==="serie" ? v.reduce((a, b) => a + b, 0) : 1 / v.reduce((a, b) => a + (1/b), 0); gabaritoNominal += req; descDados += `[Bloco ${idx+1}: ${t}(${v.map(x => formatEng(x, 'Ω')).join(', ')})] `; } }); 
+            } else if (tipoEx === 'Divisor de Tensão') { 
+                let vin = parseValue(document.getElementById("dtVin").value), rloc = parseValue(document.getElementById("dtRloc").value), req = parseValue(document.getElementById("dtReq").value); if(isNaN(vin) || isNaN(rloc) || isNaN(req)) return alert("Preencha todos os campos corretamente."); gabaritoNominal = (rloc / req) * vin; descDados = `Vin: ${formatEng(vin, 'V')} | Rloc: ${formatEng(rloc, 'Ω')} | Req: ${formatEng(req, 'Ω')}`; 
+            } else if (tipoEx === 'Divisor de Corrente') { 
+                let iin = parseValue(document.getElementById("dcIin").value), rloc = parseValue(document.getElementById("dcRloc").value), req = parseValue(document.getElementById("dcReq").value); if(isNaN(iin) || isNaN(rloc) || isNaN(req)) return alert("Preencha todos os campos corretamente."); gabaritoNominal = (req / rloc) * iin; descDados = `Iin: ${formatEng(iin, 'A')} | Rloc: ${formatEng(rloc, 'Ω')} | Req: ${formatEng(req, 'Ω')}`; 
+            } else if (tipoEx === 'Cores') { 
+                let t = document.getElementById("tipo").value;
+                let c1 = document.getElementById("faixa1").value;
+                let c2 = document.getElementById("faixa2").value;
+                let c3 = document.getElementById("faixa3").value;
+                let mul = document.getElementById("multiplicador").value;
+                let tol = document.getElementById("tolerancia").value;
+
+                let getB = (cor) => {
+                    let bg = dicCores[cor] || "gray";
+                    let colorText = (cor === "Branco" || cor === "Amarelo" || cor === "Prateado" || cor === "Dourado") ? "#000" : "#fff";
+                    return `<span style="background-color:${bg}; color:${colorText}; padding:2px 8px; border-radius:4px; font-size:0.85em; border: 1px solid #999; margin-right:4px; display:inline-block; margin-top:4px;">${cor}</span>`;
+                };
+
+                if (t === "5") { 
+                    gabaritoNominal = (digitos[c1]*100 + digitos[c2]*10 + digitos[c3]) * mults[mul]; 
+                    descDados = `Padrão: 5 Faixas <br><strong>Seleção do Aluno:</strong><br> ${getB(c1)} ${getB(c2)} ${getB(c3)} | Mult: ${getB(mul)} Tol: ${getB(tol)}`; 
+                } else { 
+                    gabaritoNominal = (digitos[c1]*10 + digitos[c2]) * mults[mul]; 
+                    descDados = `Padrão: 4 Faixas <br><strong>Seleção do Aluno:</strong><br> ${getB(c1)} ${getB(c2)} | Mult: ${getB(mul)} Tol: ${getB(tol)}`; 
+                } 
+            }
+
+            let nomAluno = parseValue(document.getElementById("nom" + idSufix).value);
+            let medAluno = parseValue(document.getElementById("med" + idSufix).value);
+            let deltaAluno = parseValue(document.getElementById("delta" + idSufix).value);
+            let gabaritoDelta = ((medAluno - gabaritoNominal) / gabaritoNominal) * 100;
+            
+            if (isNaN(nomAluno) || isNaN(medAluno) || isNaN(deltaAluno)) return alert("Preencha todos os campos de medição com números ou sufixos válidos.");
+
+            objetoSubmissao.dados = descDados;
+            objetoSubmissao.nomAluno = nomAluno;
+            objetoSubmissao.medAluno = medAluno;
+            objetoSubmissao.deltaAluno = deltaAluno;
+            objetoSubmissao.gabaritoNominal = parseFloat(gabaritoNominal.toFixed(4));
+            objetoSubmissao.gabaritoDelta = parseFloat(gabaritoDelta.toFixed(2));
+        }
+
+        let btnSalvar = document.getElementById("btn" + idSufix);
+        let textoOriginal = btnSalvar.innerText;
+        btnSalvar.innerText = "Salvando...";
+        btnSalvar.disabled = true;
+
+        db.ref('registrosLabIF').push(objetoSubmissao).then(() => {
+            alert("Dados enviados com sucesso para a nuvem!");
+            mostrarTela("escolhaGrupo");
+        }).catch(err => {
+            alert("Erro ao enviar dados: " + err);
+        }).finally(() => {
+            btnSalvar.innerText = textoOriginal;
+            btnSalvar.disabled = false;
+        });
+    }
+
+    // ================= PROFESSOR (BUSCAR DA NUVEM) =================
+    function mostrarRegistros(tipo) {
+        document.getElementById("tituloListaProfessor").innerText = `Registros: ${tipo}`;
+        let lista = document.getElementById("listaRegistros"); 
+        lista.innerHTML = "<p class='desc' style='text-align:center'>Buscando dados na nuvem...</p>";
+        mostrarTela("listaProfessor"); 
+        
+        db.ref('registrosLabIF').once('value').then(snapshot => {
+            let registros = [];
+            snapshot.forEach(childSnapshot => {
+                let dado = childSnapshot.val();
+                dado.id = childSnapshot.key; 
+                registros.push(dado);
+            });
+
+            let filtrados = registros.filter(r => r.tipo === tipo);
+            if (filtrados.length === 0) { 
+                lista.innerHTML = "<p class='desc' style='text-align:center'>Nenhum registro encontrado na nuvem para este módulo.</p>"; 
+                return; 
+            }
+
+            let gruposMap = {};
+            filtrados.forEach(r => {
+                if(!gruposMap[r.grupo]) gruposMap[r.grupo] = [];
+                gruposMap[r.grupo].push(r);
+            });
+
+            let nomesGrupos = Object.keys(gruposMap).sort((a, b) => a.localeCompare(b));
+            let htmlFinal = "";
+
+            nomesGrupos.forEach(nomeGrp => {
+                htmlFinal += `
+                <div style="background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 8px; margin-top: 30px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.02);">
+                    <h2 style="background: var(--bg-color); margin: 0; padding: 15px 20px; color: var(--primary-hover); border-bottom: 1px solid var(--border-color); font-size: 1.15rem; font-weight: 600;">
+                        Respostas do grupo: ${nomeGrp} 
+                        <span style="font-size: 0.85rem; color: var(--text-muted); float: right; font-weight: 400; margin-top: 2px;">${gruposMap[nomeGrp].length} submissão(ões)</span>
+                    </h2>
+                    <div style="padding: 10px 20px;">
+                `;
+                
+                gruposMap[nomeGrp].sort((a, b) => (a.infoAtividade || '').localeCompare(b.infoAtividade || ''));
+
+                gruposMap[nomeGrp].forEach((r) => {
+                    if (r.tipo === 'Análise Nodal') {
+                        let n = r.nodalInfo;
+                        if (!n || !n.nodes) {
+                            htmlFinal += `
+                            <div class="registro" style="margin-top: 0;">
+                                <div style="color:var(--danger-color); font-weight:600; margin-top:10px;">[Aviso] Submissão incompatível.</div>
+                                <button onclick="apagarRegistro('${r.id}', '${tipo}')" class="btn-perigo" style="margin-top:8px; width:auto; padding:8px 16px;">Excluir</button>
+                            </div>`;
+                            return; 
+                        }
+
+                        let nodesHTML = "";
+                        n.nodes.forEach((nd, idx) => {
+                            let acertouNom = Math.abs(nd.nom - nd.teorico) <= (Math.abs(nd.teorico) * 0.05 + 0.01);
+                            let acertouDelta = Math.abs(nd.deltaAluno - nd.gabaritoDelta) <= 1.0;
+                            nodesHTML += `
+                                <strong>TENSÃO NÓ V${idx+1}:</strong><br>
+                                Cálculo Aluno: ${formatEng(nd.nom, 'V')} | <strong>Gabarito Real: ${formatEng(nd.teorico, 'V')}</strong> <span class="${acertouNom?'status-ok':'status-erro'}">${acertouNom?"[OK]":"[X]"}</span><br>
+                                Medição Prática: ${formatEng(nd.med, 'V')}<br>
+                                ΔV Aluno: ${nd.deltaAluno}% | <strong>ΔV Gabarito: ${nd.gabaritoDelta.toFixed(2)}%</strong> <span class="${acertouDelta?'status-ok':'status-erro'}">${acertouDelta?"[OK]":"[X]"}</span><br>
+                                <hr class="divisor-escuro">
+                            `;
+                        });
+
+                        let branchesHTML = "<strong>CORRENTES DOS RAMOS RESISTIVOS:</strong><br>";
+                        if(!n.branches || n.branches.length === 0) branchesHTML += "Nenhum ramo resistivo informado.";
+                        else n.branches.forEach(b => {
+                            let acertouNom = Math.abs(b.nom - b.teorico) <= (Math.abs(b.teorico) * 0.05 + 0.01);
+                            let acertouDelta = Math.abs(b.deltaAluno - b.gabaritoDelta) <= 1.0;
+                            branchesHTML += `
+                                <div style="margin-top: 8px; padding: 10px; background: #ffffff; border: 1px solid var(--border-color); border-radius: 6px;">
+                                    <strong style="color:var(--primary-color)">${b.desc}:</strong><br>
+                                    <span style="font-size:0.9rem">
+                                    <strong>Nominal:</strong> Aluno = ${formatEng(b.nom, 'A')} | <strong>Gabarito = ${formatEng(b.teorico, 'A')}</strong> <span class="${acertouNom?'status-ok':'status-erro'}">${acertouNom?"[OK]":"[X]"}</span><br>
+                                    <strong>Erro (Δ):</strong> Aluno = ${b.deltaAluno}% | <strong>Gabarito = ${b.gabaritoDelta.toFixed(2)}%</strong> <span class="${acertouDelta?'status-ok':'status-erro'}">${acertouDelta?"[OK]":"[X]"}</span>
+                                    </span>
+                                </div>
+                            `;
+                        });
+
+                        htmlFinal += `
+                        <div class="registro">
+                            <strong>Atividade:</strong> ${r.infoAtividade || 'Não informada'}<br>
+                            <strong>Topologia:</strong> ${r.dados}<br>
+                            <hr class="divisor-escuro">
+                            ${nodesHTML}
+                            ${branchesHTML}
+                            <hr class="divisor-escuro">
+                            ${!r.divulgado ? `<button onclick="divulgarNota('${r.id}', '${tipo}')" class="btn-secundario" style="margin-top:8px; width:auto; padding:8px 16px;">Aprovar Relatório</button>` : `<span class="status-ok" style="display:inline-block; margin-top:12px">Avaliação Liberada ✔</span>`}
+                            <button onclick="apagarRegistro('${r.id}', '${tipo}')" class="btn-perigo" style="margin-top:8px; width:auto; padding:8px 16px; float:right;">Excluir</button>
+                            <div style="clear:both"></div>
+                        </div>`;
+                    } else {
+                        let uni = (r.tipo === 'Divisor de Tensão') ? 'V' : (r.tipo === 'Divisor de Corrente') ? 'A' : 'Ω';
+                        let acertouNom = Math.abs(r.nomAluno - r.gabaritoNominal) <= (Math.abs(r.gabaritoNominal) * 0.05 + 0.01);
+                        let acertouDelta = Math.abs(r.deltaAluno - r.gabaritoDelta) <= 1.0;
+                        
+                        htmlFinal += `
+                        <div class="registro">
+                            <strong>Atividade:</strong> ${r.infoAtividade || 'Não informada'}<br>
+                            <div style="margin:8px 0;"><strong>Parâmetros:</strong> ${r.dados}</div><hr class="divisor-escuro">
+                            <strong>Valor Nominal:</strong><br> Aluno: ${formatEng(r.nomAluno, uni)} | Sistema: ${formatEng(r.gabaritoNominal, uni)} <span class="${acertouNom ? 'status-ok':'status-erro'}">${acertouNom ? "(Validado)" : "(Incorreto)"}</span><br>
+                            <strong style="color: var(--primary-color);">Medição Direta:</strong> ${formatEng(r.medAluno, uni)}<br>
+                            <strong>Erro Relativo Calculado (%):</strong><br> Aluno: ${r.deltaAluno}% | Sistema: ${r.gabaritoDelta}% <span class="${acertouDelta ? 'status-ok':'status-erro'}">${acertouDelta ? "(Validado)" : "(Incorreto)"}</span><br>
+                            <hr class="divisor-escuro">
+                            ${!r.divulgado ? `<button onclick="divulgarNota('${r.id}', '${tipo}')" class="btn-secundario" style="margin-top:8px; width:auto; padding:8px 16px;">Aprovar Relatório</button>` : `<span class="status-ok" style="display:inline-block; margin-top:12px">Avaliação Liberada ✔</span>`}
+                            <button onclick="apagarRegistro('${r.id}', '${tipo}')" class="btn-perigo" style="margin-top:8px; width:auto; padding:8px 16px; float:right;">Excluir</button>
+                            <div style="clear:both"></div>
+                        </div>`;
+                    }
+                });
+                
+                htmlFinal += `</div></div>`;
+            });
+
+            lista.innerHTML = htmlFinal;
+        });
+    }
+
+    function divulgarNota(id, tipo) { 
+        db.ref('registrosLabIF/' + id).update({ divulgado: true }).then(() => {
+            mostrarRegistros(tipo);
+        });
+    }
+    
+    function apagarRegistro(id, tipo) { 
+        if (confirm("Confirma exclusão na nuvem?")) { 
+            db.ref('registrosLabIF/' + id).remove().then(() => {
+                mostrarRegistros(tipo);
+            });
+        } 
+    }
+
+    // ================= EXIBIÇÃO RESULTADOS (ALUNO DA NUVEM) =================
+    function mostrarResultadosGrupo() {
+        let lista = document.getElementById("listaGrupo"); 
+        lista.innerHTML = "<p class='desc' style='text-align:center'>Buscando correções na nuvem...</p>";
+        mostrarTela("resultadoGrupo");
+
+        db.ref('registrosLabIF').once('value').then(snapshot => {
+            let registros = [];
+            snapshot.forEach(childSnapshot => {
+                registros.push(childSnapshot.val());
+            });
+
+            lista.innerHTML = "";
+            let achou = false;
+
+            registros.forEach(r => {
+                if (r.grupo === grupoAtual && r.divulgado) {
+                    achou = true;
+                    if (r.tipo === 'Análise Nodal') {
+                        let n = r.nodalInfo;
+                        if (!n || !n.nodes) return; 
+
+                        let nodesHTML = "";
+                        n.nodes.forEach((nd, idx) => {
+                            let acertouNom = Math.abs(nd.nom - nd.teorico) <= (Math.abs(nd.teorico) * 0.05 + 0.01);
+                            let acertouDelta = Math.abs(nd.deltaAluno - nd.gabaritoDelta) <= 1.0;
+                            nodesHTML += `
+                                <strong>Tensão Nó V${idx+1}:</strong><br>
+                                Nominal: ${formatEng(nd.nom, 'V')} <span class="${acertouNom?'status-ok':'status-erro'}">${acertouNom?"- Validado":"- Errou (Ideal: "+formatEng(nd.teorico, 'V')+")"}</span><br>
+                                Medido: ${formatEng(nd.med, 'V')}<br>
+                                Erro Avaliado: ${nd.deltaAluno}% <span class="${acertouDelta?'status-ok':'status-erro'}">${acertouDelta?"- Correto":"- Errou"}</span><br><br>
+                            `;
+                        });
+
+                        let branchesHTML = "<strong>Auditoria de Correntes:</strong><br>";
+                        if(n.branches) n.branches.forEach(b => {
+                            let acertouDelta = Math.abs(b.deltaAluno - b.gabaritoDelta) <= 1.0;
+                            branchesHTML += `${b.desc}: Δ = ${b.deltaAluno}% <span class="${acertouDelta?'status-ok':'status-erro'}">${acertouDelta?"- Correto":"- Errou"}</span><br>`;
+                        });
+
+                        lista.innerHTML += `
+                        <div class="registro">
+                            <strong>Módulo:</strong> ${r.tipo}<br>
+                            <strong>Atividade:</strong> ${r.infoAtividade || 'Não informada'}<br><br>
+                            ${nodesHTML}
+                            ${branchesHTML}
+                        </div>`;
+                    } else {
+                        let uni = (r.tipo === 'Divisor de Tensão') ? 'V' : (r.tipo === 'Divisor de Corrente') ? 'A' : 'Ω';
+                        let acertouNom = Math.abs(r.nomAluno - r.gabaritoNominal) <= (Math.abs(r.gabaritoNominal) * 0.05 + 0.01);
+                        let acertouDelta = Math.abs(r.deltaAluno - r.gabaritoDelta) <= 1.0;
+                        
+                        lista.innerHTML += `
+                        <div class="registro">
+                            <strong>Módulo de Prática:</strong> ${r.tipo}<br>
+                            <strong>Atividade:</strong> ${r.infoAtividade || 'Não informada'}<br><br>
+                            <strong>Nominal Calculado:</strong> ${formatEng(r.nomAluno, uni)} <span class="${acertouNom ? 'status-ok':'status-erro'}">${acertouNom ? "- Correto" : "- Errou (Ideal: "+formatEng(r.gabaritoNominal, uni)+")"}</span><br>
+                            <strong>Medição do Multímetro:</strong> ${formatEng(r.medAluno, uni)}<br>
+                            <strong>Erro Relativo:</strong> ${r.deltaAluno}% <span class="${acertouDelta ? 'status-ok':'status-erro'}">${acertouDelta ? "- Correto" : "- Errou (Ideal: "+r.gabaritoDelta+"%)"}</span>
+                        </div>`;
+                    }
+                }
+            });
+
+            if (!achou) lista.innerHTML = "<p class='desc' style='text-align:center'>Não há avaliações liberadas para o seu grupo no momento.</p>";
+        });
+    }
+</script>
+</body>
+</html>
